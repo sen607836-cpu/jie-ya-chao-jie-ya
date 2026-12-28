@@ -1,0 +1,83 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>解压超解压</title>
+<style>*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#ffe0f0,#fff0f7 55%,#e0f7ff);min-height:100vh;user-select:none;touch-action:none}
+#top{display:flex;justify-content:space-between;padding:14px 18px;color:#8c2b5e;font-weight:700}
+#top .t{font-size:24px}#score{font-size:28px}
+#tabs{display:flex;gap:8px;justify-content:center;padding:4px}
+.tab{border:0;border-radius:20px;padding:8px 16px;font-weight:700;background:#fff;color:#8c2b5e;cursor:pointer;box-shadow:0 2px 0 #0002}
+.tab.on{background:#ff4fa3;color:#fff}
+#stage{position:relative;margin:10px auto;width:min(94vw,430px);height:min(58vh,520px);background:#ffffff77;border-radius:22px;overflow:hidden}
+.bubble{position:absolute;border-radius:50%;cursor:pointer;transition:transform .1s;box-shadow:inset -4px -6px 10px #0002,inset 4px 6px 10px #fff9}
+#msg{text-align:center;font-weight:700;color:#8c2b5e;min-height:28px}
+#btns{display:flex;gap:10px;justify-content:center;padding:8px}
+button{border:0;border-radius:22px;padding:11px 22px;font-size:16px;font-weight:700;background:#ff4fa3;color:#fff;box-shadow:0 3px 0 #c2186b;cursor:pointer}</style></head><body>
+<div id="top"><div class="t">🫧 解压超解压</div><div id="score">0</div></div>
+<div id="tabs">
+<button class="tab on" data-m="pop">捏泡泡</button>
+<button class="tab" data-m="slice">切水果</button>
+<button class="tab" data-m="squish">捏捏乐</button>
+</div>
+<div id="stage"></div><div id="msg">随便点，听声音，超解压！</div>
+<div id="btns"><button id="share">复制战绩</button></div>
+<script>
+const stage=document.getElementById('stage'),msg=document.getElementById('msg');
+let score=0,mode='pop',timer=null;
+let AC;function tone(f,d=.15,t='sine',v=.18){try{AC=AC||new(window.AudioContext||webkitAudioContext)();
+ const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.setValueAtTime(f,AC.currentTime);
+ g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+ o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function add(n){score+=n;document.getElementById('score').textContent=score}
+const COLORS=['#ffb3d9','#ffd166','#a8e6ff','#b8f1c0','#d9b8ff','#ffc4a3'];
+function popMode(){
+ stage.innerHTML='';
+ for(let r=0;r<7;r++)for(let c=0;c<6;c++){
+   const b=document.createElement('div');b.className='bubble';
+   const s=54;b.style.width=s+'px';b.style.height=s+'px';
+   b.style.left=(14+c*66)+'px';b.style.top=(16+r*66)+'px';
+   b.style.background=COLORS[(r+c)%6];
+   b.onclick=()=>{if(b.dataset.p)return;b.dataset.p=1;
+     b.style.transform='scale(.55)';b.style.opacity=.35;
+     tone(500+Math.random()*700,.12,'sine',.22);add(1);
+     if(score%42===0)msg.textContent='🫧 一整版捏完了，爽！'};
+   stage.appendChild(b)}
+ msg.textContent='捏泡泡纸：一个一个捏爆它';
+}
+function sliceMode(){
+ stage.innerHTML='';msg.textContent='水果飞上来，点它切开！别点炸弹';
+ const spawn=()=>{if(mode!=='slice')return;
+   const bomb=Math.random()<0.18,d=document.createElement('div');
+   d.textContent=bomb?'💣':['🍉','🍎','🍊','🍓','🥝'][Math.floor(Math.random()*5)];
+   d.style.cssText='position:absolute;font-size:56px;cursor:pointer;left:'+(10+Math.random()*75)+'%;top:105%';
+   stage.appendChild(d);
+   let y=105,vy=-(2.6+Math.random()*1.2);
+   const fall=setInterval(()=>{vy+=0.09;y+=vy;d.style.top=y+'%';
+     d.style.transform='rotate('+y*4+'deg)';
+     if(y>112){clearInterval(fall);d.remove()}},24);
+   d.onclick=()=>{clearInterval(fall);
+     if(bomb){tone(150,.4,'sawtooth',.18);msg.textContent='💥 炸了！';add(-5)}
+     else{tone(900+Math.random()*500,.15,'triangle',.2);d.textContent='✨';add(2);
+       setTimeout(()=>d.remove(),180)}};
+   timer=setTimeout(spawn,650+Math.random()*600)};
+ spawn();
+}
+function squishMode(){
+ stage.innerHTML='';msg.textContent='按住捏扁，松手回弹，听声音';
+ const items=['🍮','🧸','🍑','🐥','🍩'];
+ items.forEach((ic,i)=>{const d=document.createElement('div');d.textContent=ic;
+   d.style.cssText='position:absolute;font-size:84px;cursor:pointer;left:'+(8+i*19)+'%;top:'+(i%2?52:22)+'%;transition:transform .18s';
+   d.onpointerdown=()=>{d.style.transform='scale(1.35,.55)';tone(300+i*70,.25,'sine',.2);add(1)};
+   d.onpointerup=d.onpointerleave=()=>{d.style.transform='scale(.85,1.2)';
+     setTimeout(()=>d.style.transform='scale(1,1)',160);tone(600+i*70,.18,'triangle',.14)};
+   stage.appendChild(d)});
+}
+const MODES={pop:popMode,slice:sliceMode,squish:squishMode};
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+ t.classList.add('on');mode=t.dataset.m;clearTimeout(timer);MODES[mode]()});
+document.getElementById('share').onclick=async e=>{
+ const t='🫧解压超解压 我解压了'+score+'分！一起来捏泡泡';
+ try{await navigator.clipboard.writeText(t);e.target.textContent='已复制 ✓'}catch(_){e.target.textContent=t}
+ setTimeout(()=>e.target.textContent='复制战绩',1600)};
+popMode();
+</script></body></html>
